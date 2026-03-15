@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Resonance CBT | Clinical Sim</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background-color: #0f172a; color: white; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; margin: 0; }
+        .container { text-align: center; background: #1e293b; padding: 40px; border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); }
+        h1 { color: #0ea5e9; margin-bottom: 5px; }
+        p { color: #94a3b8; margin-bottom: 30px; }
+        #recordButton { background-color: #ef4444; color: white; border: none; border-radius: 50%; width: 120px; height: 120px; font-size: 18px; font-weight: bold; cursor: pointer; transition: 0.3s; }
+        #recordButton.recording { background-color: #22c55e; transform: scale(1.05); box-shadow: 0 0 20px #22c55e; }
+        #status { margin-top: 20px; font-weight: bold; color: #cbd5e1; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Resonance CBT</h1>
+        <p>Patient: John (35) | Severe Catastrophizing</p>
+        <button id="recordButton">Hold to<br>Speak</button>
+        <div id="status">System Ready</div>
+    </div>
+
+    <script>
+        let mediaRecorder;
+        let audioChunks = [];
+        const recordButton = document.getElementById('recordButton');
+        const statusText = document.getElementById('status');
+
+        navigator.mediaDevices.getUserMedia({ audio: true }).then(stream => {
+            mediaRecorder = new MediaRecorder(stream);
+            
+            mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
+
+            mediaRecorder.onstop = async () => {
+                statusText.innerText = "Processing...";
+                const audioBlob = new Blob(audioChunks, { type: 'audio/wav' });
+                audioChunks = [];
+                
+                const formData = new FormData();
+                formData.append("audio_file", audioBlob, "session.wav");
+
+                try {
+                    const response = await fetch('/api/sonic/audio', { method: 'POST', body: formData });
+                    const result = await response.json();
+                    statusText.innerText = result.status === "error" ? result.message : "Patient responding...";
+                } catch (err) {
+                    statusText.innerText = "Server disconnected.";
+                }
+            };
+        });
+
+        recordButton.addEventListener('mousedown', () => {
+            mediaRecorder.start();
+            recordButton.classList.add('recording');
+            recordButton.innerHTML = "Recording...";
+            statusText.innerText = "Listening...";
+        });
+
+        recordButton.addEventListener('mouseup', () => {
+            mediaRecorder.stop();
+            recordButton.classList.remove('recording');
+            recordButton.innerHTML = "Hold to<br>Speak";
+        });
+    </script>
+</body>
+</html>
