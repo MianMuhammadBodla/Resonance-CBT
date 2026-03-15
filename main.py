@@ -43,3 +43,6 @@ async def process_audio(audio_file: UploadFile = File(...)):
     except Exception as e:
         print(f"AWS Setup Pending: {e}")
         return {"status": "error", "message": "Waiting for AWS connection..."}
+
+
+        
